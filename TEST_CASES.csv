@@ -1,0 +1,35 @@
+﻿Test ID,Engine,Module,Test Case Title,Precondition / Input,Expected Result,Actual Result,Status
+TC-E1-01,Engine 1: Data & Integrity,Donor,Age lower/upper boundary (18-65),Donor payload with age 16 and age 70 (skipping UI),Rejected (400) by schema min:18 / max:65,Schema rejects age,Pass
+TC-E1-02,Engine 1: Data & Integrity,Donor,Valid age boundaries (18 and 65),Valid donor payload with age 18 and age 65,Accepted (201 Created),Schema passes,Pass
+TC-E1-03,Engine 1: Data & Integrity,Donor,Invalid phone & gender bypassing UI,"Donor payload with phone ""123"" and gender ""Unknown""",Rejected (400) by 10-digit regex and gender enum,Schema rejects phone & gender,Pass
+TC-E1-04,Engine 1: Data & Integrity,Donor,Future lastDonation date rejected,Donor payload with lastDonation in the future,Rejected (400): Last donation date cannot be in the future,Schema rejects future date,Pass
+TC-E1-05,Engine 1: Data & Integrity,BloodUnit,Expiry date earlier than collection date,"collectionDate 2026-11-30, expiryDate 2026-11-10",Rejected (400): Expiry date must be later than collection date,Schema rejects expiryDate,Pass
+TC-E1-06,Engine 1: Data & Integrity,BloodUnit,Duplicate unitId unique key constraint,POST /api/inventory/add twice with unitId BU-DUP-1,First 201; second rejected (400) by unique index,Unique index enforced,Pass
+TC-E1-07,Engine 1: Data & Integrity,BloodRequest,Request constraints bypassing UI,"patientAge 0, contactNumber ""999"", unitsRequired 0",Rejected (400) on all 3 fields,Schema rejects all 3 fields,Pass
+TC-E2-01,Engine 2: Logic & Rule,Allocation Engine,Hand-built Min-Heap (PriorityQueue) ordering,"Push [15, 3, 22, 1, 9, 5] into PriorityQueue","peek() is 1; pop() yields [1, 3, 5, 9, 15, 22]",Passed in unit test,Pass
+TC-E2-02,Engine 2: Logic & Rule,Allocation Engine,ABO/Rh compatibility matrix,"Call getCompatibleDonorGroups for O-, A-, AB+, INVALID","O-:[O-]; A-:[A-,O-]; AB+:all 8; INVALID:[]",Passed in unit test,Pass
+TC-E2-03,Engine 2: Logic & Rule,Requests,Urgency + FIFO request prioritization,"Pending requests (Low, 2 Critical, Medium) + Fulfilled",Excludes Fulfilled; Critical (oldest first) -> Medium -> Low,Passed in unit test,Pass
+TC-E2-04,Engine 2: Logic & Rule,Requests / Inventory,FEFO & exact-match unit allocation,"Request A+ (3 units) with expired, failed, O-, A+ stock","Skips expired/failed; picks early A+, late A+, then O-",Passed in unit test,Pass
+TC-E2-05,Engine 2: Logic & Rule,Inventory,Auto-quarantine rule on new blood unit,Add unit with screeningStatus Pending/Failed vs Passed,Pending/Failed -> Quarantined; Passed -> Available,Enforced on server,Pass
+TC-E2-06,Engine 2: Logic & Rule,Inventory,Lifecycle state-machine & screening guards,"Transition Failed->Available, Expired->Available, Issued->Available",All blocked (400); Failed->Discarded allowed,Passed in unit test,Pass
+TC-E2-07,Engine 2: Logic & Rule,Dashboard / Reports,Stock classification thresholds,"Group with 0, 1, and 5 valid non-expired Available units",0: Out of Stock; 1: Low Stock; 5: Available,Passed in unit test,Pass
+TC-E3-01,Engine 3: Interface & Access,Auth,Valid login with role match,staff@bloodledger.com / password123 / role Staff,200 OK + Bearer token; Staff Dashboard loads,Login verified,Pass
+TC-E3-02,Engine 3: Interface & Access,Auth,Role mismatch on login,doctor@bloodledger.com / password123 / role Admin,Rejected (403) with role mismatch message,Blocked on server,Pass
+TC-E3-03,Engine 3: Interface & Access,Auth,Self-registration restricted to Donor/Recipient,POST /api/auth/register with role Admin,Rejected (403 Forbidden),Blocked on server,Pass
+TC-E3-04,Engine 3: Interface & Access,RBAC,Unauthenticated API request blocked,GET /api/donors without Bearer token,Rejected (401 Unauthorized),Passed in integration test,Pass
+TC-E3-05,Engine 3: Interface & Access,RBAC,Doctor blocked from write/delete endpoints,Doctor token calls DELETE /donors/:id and POST /inventory/add,Both rejected (403 Forbidden),Passed in integration test,Pass
+TC-E3-06,Engine 3: Interface & Access,RBAC,Staff blocked from Admin Settings API,Staff token calls GET /api/auth/users,Rejected (403 Forbidden),Passed in integration test,Pass
+TC-E3-07,Engine 3: Interface & Access,UI Views,"Doctor, Donor, and Recipient UI views","Login as Doctor, Donor, and Recipient",Read-only Inventory for Doctor; portal-only for Donor/Recipient,Enforced in App.jsx,Pass
+TC-E3-08,Engine 3: Interface & Access,Admin Settings,Create user & disable account,"Admin creates Staff user, then disables non-self account","User created (201), disabled (200), login blocked (403)",Implemented in Settings,Pass
+TC-E4-01,Engine 4: Integration,Ledger,Reject ledger transaction for unknown unitId,POST /api/ledger/add with unitId BU-DOES-NOT-EXIST,Rejected (404): does not exist in inventory,Passed in integration test,Pass
+TC-E4-02,Engine 4: Integration,Inventory -> Ledger,Adding/updating unit auto-logs Ledger entry,"Add Passed unit, then update status to Discarded",Ledger records RECEIVED and DISCARDED automatically,Implemented in route,Pass
+TC-E4-03,Engine 4: Integration,Requests -> Inventory -> Ledger,Fulfilling request allocates units & logs Ledger,Fulfill Pending request with compatible stock,"Request Fulfilled, units Issued, ISSUED logged in Ledger",Implemented in route,Pass
+TC-E4-04,Engine 4: Integration,Reports & Health,Public health & Doctor/Staff report summary,GET /api/health and GET /api/reports/summary,Health 200 OK; Reports returns summary without donor PII,Health passed; Reports wired,Pass
+
+Defect ID,Severity,Module,Initial Failure Observed,Root Cause,Fix Verified
+DEF-01,High,BloodUnit,expiryDate <= collectionDate accepted,Missing cross-field date validator in BloodUnit.js,Added schema validator + UI check (TC-E1-05)
+DEF-02,Medium,Donor,"Invalid donor phone (""123"") & gender accepted",Missing regex/enum in Donor.js and Donor.jsx,Added 10-digit regex & enum (TC-E1-03)
+DEF-03,Critical,Inventory,Failed/expired/Issued units could be marked Available,PATCH /:id/status lacked state-machine & screening check,Added schema validator & validateUnitTransition() (TC-E2-06)
+DEF-04,High,Requests/Inventory/Ledger,"Requests, Inventory, and Ledger were disconnected",Routes updated collections independently,Added FEFO allocation + auto-Ledger + unit check (TC-E4-01..03)
+DEF-05,High,Auth / API,Login was UI-only; API had no auth/RBAC,Login.jsx skipped password check; server.js lacked auth middleware,"Added User model, scrypt+HMAC auth, requireAuth/requireRole (TC-E3-01..06)"
+DEF-06,Low,ID Generation,Date.now() IDs risked collisions within 1 ms,Routes generated IDs solely with Date.now(),Replaced with generateId() using crypto.randomBytes(2)

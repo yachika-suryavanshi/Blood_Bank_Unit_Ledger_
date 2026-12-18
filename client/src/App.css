@@ -1,0 +1,180 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f7f7f9;
+  color: #292929;
+}
+
+.app-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 250px;
+  background: #761b2b;
+  color: white;
+  padding: 28px 18px;
+  flex-shrink: 0;
+}
+
+.sidebar h3 {
+  font-weight: bold;
+}
+
+.sidebar-subtitle {
+  color: #f3cbd1;
+  font-size: 13px;
+  margin: 8px 0 35px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar nav a {
+  color: #f8e9eb;
+  text-decoration: none;
+  padding: 13px;
+  border-radius: 7px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+  background: #a6384b;
+  color: white;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.topbar h2 {
+  font-weight: bold;
+}
+
+.topbar p {
+  color: #777;
+}
+
+.admin-profile {
+  background: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.stat-card,
+.content-card {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+}
+
+.stat-icon {
+  font-size: 28px;
+}
+
+.stat-card p {
+  color: #777;
+  margin: 12px 0 5px;
+}
+
+.stat-card h2 {
+  color: #8b2638;
+  font-weight: bold;
+}
+
+.content-card {
+  margin-bottom: 24px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.section-heading h4,
+.content-card h4 {
+  font-weight: bold;
+}
+
+.status-good,
+.status-low {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.status-good {
+  color: #167744;
+  background: #e4f5eb;
+}
+
+.status-low {
+  color: #a32626;
+  background: #fde6e6;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+footer {
+  text-align: center;
+  color: #888;
+  padding: 15px;
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .sidebar {
+    width: 170px;
+    padding: 15px 10px;
+  }
+
+  .main-content {
+    padding: 15px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
